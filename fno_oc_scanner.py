@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import requests
 import pandas as pd
 import gspread
@@ -500,14 +501,9 @@ def prepare_stock_block(data, ist_now, offset=0):
             formats.append({"range": f"U{curr_r}", "format": {"backgroundColor": bright_green_bg, "textFormat": {"bold": True}}})
 
     return updates, formats, merges
-
 def run_fno():
     ist_now = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)
-    mins = ist_now.hour * 60 + ist_now.minute
-    force_run = os.environ.get("FORCE_RUN", "false").lower() == "true"
-    if not force_run and (ist_now.weekday() >= 5 or mins < 540 or mins > 945):
-        print("⏸️ Market closed. Skipping FNO update.")
-        return
+    print(f"🚀 Running FNO Scanner at {ist_now.strftime('%I:%M:%S %p')} IST...")
 
     token = (token_sheet.acell(TOKEN_CELL).value or "").strip()
     if not token:
@@ -531,12 +527,6 @@ def run_fno():
 
     fno_sheet = get_or_create_tab(TARGET_TAB_NAME, rows="600", cols="25")
     print(f"📄 Target Sheet: '{fno_spreadsheet.title}' | Tab: '{fno_sheet.title}'")
-
-    fno_sheet.batch_clear(["A1:W400"])
-    try:
-        fno_sheet.unmerge_cells("A1:W400")
-    except Exception:
-        pass
 
     all_updates = []
     all_formats = []
@@ -580,5 +570,5 @@ def run_fno():
             else:
                 raise
 
-    if __name__ == "__main__":
-        run_fno()
+if __name__ == "__main__":
+    run_fno()
