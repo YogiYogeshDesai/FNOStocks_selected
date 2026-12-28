@@ -14,6 +14,11 @@ TOKEN_SHEET_NAME = "Upstox_Option_Chain"
 TOKEN_TAB_NAME = "CurrentExp.Dec15"
 TOKEN_CELL = "B1"
 
+# ====== CONFIG ======
+TOKEN_SHEET_ID = "1kIKvEm7YGPdYwSH4aW6ozulQM0D1KwSjO9DNDz40jQY"
+TOKEN_TAB_NAME = "Config"
+TOKEN_CELL = "B1"
+
 SOURCE_SHEET_ID = "1KPjTSFWFK8HMvQuEKgMecGvGHWAYUPyM4rudv7eradQ"
 FNO_SHEET_ID = "18JQJ84cl8DusMQZwaG5-llaMg6nltl0dBsFpr91DqZo"
 UPSIDE_TAB_NAME = "FNO_Upside"
@@ -21,6 +26,7 @@ TARGET_OC_TAB_NAME = "FNO_Stocks"
 PREV_DATA_TAB_NAME = "FNO_OC_PrevDay_Backup"
 MAX_STOCKS = 22
 # ====================
+
 
 creds_dict = json.loads(os.environ.get("GCP_CREDENTIALS"))
 client = gspread.service_account_from_dict(creds_dict)
