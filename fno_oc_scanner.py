@@ -11,13 +11,8 @@ TOKEN_SHEET_ID = "1kIKvEm7YGPdYwSH4aW6ozulQM0D1KwSjO9DNDz40jQY"
 TOKEN_TAB_NAME = "Config"
 TOKEN_CELL = "B1"
 
-SOURCE_SHEET_ID = "1KPjTSFWFK8HMvQuEKgMecGvGHWAYUPyM4rudv7eradQ"
 FNO_SHEET_ID = "18JQJ84cl8DusMQZwaG5-llaMg6nltl0dBsFpr91DqZo"
-UPSIDE_TAB_NAME = "FNO_Upside"
-TARGET_OC_TAB_NAME = "FNO_Stocks"
-PREV_DATA_TAB_NAME = "FNO_OC_PrevDay_Backup"
-MAX_STOCKS = 22
-# ====================
+PREV_DATA_TAB_NAME = "FNO_PrevDay_Backup"
 
 STOCKS = {
     "MARUTI": "NSE_EQ|INE585B01010",
@@ -42,8 +37,9 @@ creds_dict = json.loads(os.environ.get("GCP_CREDENTIALS"))
 creds = ServiceAccountCredentials.from_json_keyfile_dict(creds_dict, scope)
 client = gspread.authorize(creds)
 
-token_sheet = client.open(TOKEN_SHEET_NAME).worksheet(TOKEN_TAB_NAME)
-fno_spreadsheet = client.open(FNO_SHEET_NAME)
+token_sheet = client.open_by_key(TOKEN_SHEET_ID).worksheet(TOKEN_TAB_NAME)
+fno_spreadsheet = client.open_by_key(FNO_SHEET_ID)
+
 
 def get_or_create_tab(tab_title, rows="600", cols="25"):
     try:
