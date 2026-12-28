@@ -503,12 +503,13 @@ def prepare_stock_block(data, ist_now, offset=0):
     return updates, formats, merges
 def run_fno():
     ist_now = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)
+    mins = ist_now.hour * 60 + ist_now.minute
+    if mins > 950:  # 15 * 60 + 50 = 950 (બરાબર 3:50 PM)
+        print("⏸️ 3:50 PM થઈ ગયા છે. Skipping update.")
+        return
+
     print(f"🚀 Running FNO Scanner at {ist_now.strftime('%I:%M:%S %p')} IST...")
 
-    token = (token_sheet.acell(TOKEN_CELL).value or "").strip()
-    if not token:
-        print("❌ B1 માં access_token નથી.")
-        return
 
     headers = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
     prev_store = load_prev_store()
