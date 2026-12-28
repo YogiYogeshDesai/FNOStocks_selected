@@ -510,6 +510,15 @@ def run_fno():
 
     print(f"🚀 Running FNO Scanner at {ist_now.strftime('%I:%M:%S %p')} IST...")
 
+    token = (token_sheet.acell(TOKEN_CELL).value or "").strip()
+    if not token:
+        print("❌ B1 માં access_token નથી.")
+        return
+
+    headers = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
+    prev_store = load_prev_store()
+
+
 
     headers = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
     prev_store = load_prev_store()
