@@ -102,11 +102,20 @@ def save_prev_store(store):
             d["c_today_vol"], d["c_today_high"], d["c_today_low"], d["c_today_last"],
             d["p_today_vol"], d["p_today_high"], d["p_today_low"], d["p_today_last"]
         ])
-    prev_data_sheet.clear()
-    prev_data_sheet.update(values=rows, range_name="C7", value_input_option="USER_ENTERED")
-    prev_data_sheet.batch_format([
-        {"range": "C7:U7", "format": {"backgroundColor": {"red": 0.92, "green": 0.92, "blue": 0.92}, "textFormat": {"bold": True}, "horizontalAlignment": "CENTER"}}
-    ])
+    for attempt in range(3):
+        try:
+            prev_data_sheet.clear()
+            prev_data_sheet.update(values=rows, range_name="C7", value_input_option="USER_ENTERED")
+            prev_data_sheet.batch_format([
+                {"range": "C7:U7", "format": {"backgroundColor": {"red": 0.92, "green": 0.92, "blue": 0.92}, "textFormat": {"bold": True}, "horizontalAlignment": "CENTER"}}
+            ])
+            break
+        except gspread.exceptions.APIError as e:
+            if "429" in str(e) and attempt < 2:
+                print("⏳ 429 Quota Limit in Backup! Waiting 65 seconds...")
+                time.sleep(65)
+            else:
+                raise
 
 BASE_UPSTOX = "https:" + "//api." + "upstox." + "com/v2"
 URL_CONTRACT = BASE_UPSTOX + "/option/contract"
@@ -540,20 +549,36 @@ def run_fno():
         all_merges.extend(m)
         print(f"✅ #{idx+1} {s_data['stock_name']} ({'BULLISH' if s_data['is_bullish'] else 'BEARISH'} | PCR={s_data['pcr_val']})")
 
-    for m_range in all_merges:
+    merge_reqs = [
+        {"mergeCells": {"range": gspread.utils.a1_range_to_grid_range(m_r, fno_sheet.id), "mergeType": "MERGE_ALL"}}
+        for m_r in all_merges
+    ]
+
+    for attempt in range(3):
         try:
-            fno_sheet.merge_cells(m_range)
-        except Exception:
-            pass
+            fno_sheet.batch_clear(["A1:W400"])
+            try:
+                fno_sheet.unmerge_cells("A1:W400")
+            except Exception:
+                pass
 
-    if all_updates:
-        res = fno_sheet.batch_update(all_updates, value_input_option="USER_ENTERED")
-        print(f"📝 Updated Cells Count: {res.get('totalUpdatedCells')}")
-    if all_formats:
-        fno_sheet.batch_format(all_formats)
+            if all_updates:
+                res = fno_sheet.batch_update(all_updates, value_input_option="USER_ENTERED")
+                print(f"📝 Updated Cells Count: {res.get('totalUpdatedCells')}")
+            if all_formats:
+                fno_sheet.batch_format(all_formats)
+            if merge_reqs:
+                fno_spreadsheet.batch_update({"requests": merge_reqs})
 
-    save_prev_store(prev_store)
-    print("🎉 All FNO Stocks updated successfully!")
+            save_prev_store(prev_store)
+            print("🎉 All FNO Stocks updated successfully!")
+            break
+        except gspread.exceptions.APIError as e:
+            if "429" in str(e) and attempt < 2:
+                print("⏳ Google Sheets 429 Quota Limit! Waiting 65 seconds to retry...")
+                time.sleep(65)
+            else:
+                raise
 
-if __name__ == "__main__":
-    run_fno()
+    if __name__ == "__main__":
+        run_fno()
