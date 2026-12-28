@@ -564,7 +564,7 @@ def run_fno():
 
             if all_updates:
                 res = fno_sheet.batch_update(all_updates, value_input_option="USER_ENTERED")
-                print(f"📝 Updated Cells Count: {res.get('totalUpdatedCells')}")
+                print(f"📝 Updated {res.get('totalUpdatedCells')} cells at {ist_now.strftime('%I:%M:%S %p')}")
             if all_formats:
                 fno_sheet.batch_format(all_formats)
             if merge_reqs:
@@ -575,7 +575,7 @@ def run_fno():
             break
         except gspread.exceptions.APIError as e:
             if "429" in str(e) and attempt < 2:
-                print("⏳ Google Sheets 429 Quota Limit! Waiting 65 seconds to retry...")
+                print("⏳ 429 Quota Limit! Waiting 65 seconds to retry...")
                 time.sleep(65)
             else:
                 raise
