@@ -12,6 +12,7 @@ TOKEN_TAB_NAME = "Config"
 TOKEN_CELL = "B1"
 
 FNO_SHEET_ID = "18JQJ84cl8DusMQZwaG5-llaMg6nltl0dBsFpr91DqZo"
+TARGET_TAB_NAME = "FNO_Stocks"
 PREV_DATA_TAB_NAME = "FNO_PrevDay_Backup"
 
 STOCKS = {
@@ -25,7 +26,7 @@ STOCKS = {
     "LT": "NSE_EQ|INE018A01030",
     "LTIM": "NSE_EQ|INE214T01019",
     "ICICIBANK": "NSE_EQ|INE090A01021",
-    "KOTAKBANK": "NSE_EQ|INE237A01028",
+    "KOTAKBANK": "NSE_EQ|INE237A01036",
 }
 # ====================
 
@@ -39,7 +40,6 @@ client = gspread.authorize(creds)
 
 token_sheet = client.open_by_key(TOKEN_SHEET_ID).worksheet(TOKEN_TAB_NAME)
 fno_spreadsheet = client.open_by_key(FNO_SHEET_ID)
-
 
 def get_or_create_tab(tab_title, rows="600", cols="25"):
     try:
@@ -103,10 +103,11 @@ def save_prev_store(store):
             d["p_today_vol"], d["p_today_high"], d["p_today_low"], d["p_today_last"]
         ])
     prev_data_sheet.clear()
-    prev_data_sheet.update("C7", rows, value_input_option="USER_ENTERED")
+    prev_data_sheet.update(values=rows, range_name="C7", value_input_option="USER_ENTERED")
     prev_data_sheet.batch_format([
         {"range": "C7:U7", "format": {"backgroundColor": {"red": 0.92, "green": 0.92, "blue": 0.92}, "textFormat": {"bold": True}, "horizontalAlignment": "CENTER"}}
     ])
+
 BASE_UPSTOX = "https:" + "//api." + "upstox." + "com/v2"
 URL_CONTRACT = BASE_UPSTOX + "/option/contract"
 URL_CHAIN = BASE_UPSTOX + "/option/chain"
@@ -490,12 +491,14 @@ def prepare_stock_block(data, ist_now, offset=0):
             formats.append({"range": f"U{curr_r}", "format": {"backgroundColor": bright_green_bg, "textFormat": {"bold": True}}})
 
     return updates, formats, merges
+
 def run_fno():
     ist_now = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)
-    #mins = ist_now.hour * 60 + ist_now.minute
-    #if ist_now.weekday() >= 5 or mins < 540 or mins > 945:
-        #print("⏸️ Market closed. Skipping FNO update.")
-        #return
+    mins = ist_now.hour * 60 + ist_now.minute
+    force_run = os.environ.get("FORCE_RUN", "false").lower() == "true"
+    if not force_run and (ist_now.weekday() >= 5 or mins < 540 or mins > 945):
+        print("⏸️ Market closed. Skipping FNO update.")
+        return
 
     token = (token_sheet.acell(TOKEN_CELL).value or "").strip()
     if not token:
@@ -517,12 +520,13 @@ def run_fno():
         print("⚠️ No stock data fetched (Token expired or Market closed). Keeping old sheet data.")
         return
 
-    fno_sheet = get_or_create_tab("FNO_Stocks", rows="600", cols="25")
+    fno_sheet = get_or_create_tab(TARGET_TAB_NAME, rows="600", cols="25")
+    print(f"📄 Target Sheet: '{fno_spreadsheet.title}' | Tab: '{fno_sheet.title}'")
 
     fno_sheet.batch_clear(["A1:W400"])
     try:
         fno_sheet.unmerge_cells("A1:W400")
-    except:
+    except Exception:
         pass
 
     all_updates = []
@@ -539,11 +543,12 @@ def run_fno():
     for m_range in all_merges:
         try:
             fno_sheet.merge_cells(m_range)
-        except:
+        except Exception:
             pass
 
     if all_updates:
-        fno_sheet.batch_update(all_updates, value_input_option="USER_ENTERED")
+        res = fno_sheet.batch_update(all_updates, value_input_option="USER_ENTERED")
+        print(f"📝 Updated Cells Count: {res.get('totalUpdatedCells')}")
     if all_formats:
         fno_sheet.batch_format(all_formats)
 
